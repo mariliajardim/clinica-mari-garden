@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistema de Clínica</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div>
+          <h1>Sistema de Atendimento Inteligente</h1>
+          <p>Clínica médica — autenticação, agendamento, CEP, clima e painel.</p>
+        </div>
+        <div v-if="token" class="user-box">
+          <strong>{{ user.name }}</strong>
+          <span>{{ roleLabel }}</span>
+          <button @click="logout">Sair</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <section class="grid" v-if="!token">
+          <div class="card">
+            <h2>Cadastro</h2>
+            <form @submit.prevent="registerUser">
+              <label>Nome</label>
+              <input v-model="registerForm.name" type="text" required />
+
+              <label>Email</label>
+              <input v-model="registerForm.email" type="email" required />
+
+              <label>Senha</label>
+              <input v-model="registerForm.password" type="password" required />
+
+              <label>Tipo de usuário</label>
+              <select v-model="registerForm.role">
+                <option value="patient">Paciente</option>
+                <option value="secretary">Secretário</option>
+              </select>
+
+              <button type="submit">Cadastrar</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Login</h2>
+            <form @submit.prevent="loginUser">
+              <label>Email</label>
+              <input v-model="loginForm.email" type="email" required />
+
+              <label>Senha</label>
+              <input v-model="loginForm.password" type="password" required />
+
+              <button type="submit">Entrar</button>
+            </form>
+          </div>
+        </section>
+
+        <section v-else class="grid-authenticated">
+          <div class="card">
+            <h2>Agendamento</h2>
+            <form @submit.prevent="saveAppointment">
+              <label>Nome do paciente</label>
+              <input v-model="appointmentForm.patientName" type="text" required />
+
+              <label>Especialidade</label>
+              <input v-model="appointmentForm.specialty" type="text" placeholder="Ex.: Clínica Geral" required />
+
+              <div class="row">
+                <div>
+                  <label>Data</label>
+                  <input v-model="appointmentForm.date" type="date" required @change="updateWeatherPreview" />
+                </div>
+                <div>
+                  <label>Horário</label>
+                  <input v-model="appointmentForm.time" type="time" required />
+                </div>
+              </div>
+
+              <label>CEP</label>
+              <div class="inline-field">
+                <input v-model="appointmentForm.cep" type="text" placeholder="Somente números" required />
+                <button type="button" @click="searchCep">Buscar CEP</button>
+              </div>
+
+              <label>Endereço preenchido pelo CEP</label>
+              <textarea :value="fullAddress" rows="3" readonly></textarea>
+
+              <label>Aviso de clima</label>
+              <textarea :value="weatherPreview" rows="3" readonly></textarea>
+
+              <button type="submit">{{ editingId ? 'Atualizar consulta' : 'Agendar consulta' }}</button>
+              <button v-if="editingId" type="button" class="secondary" @click="cancelEdit">Cancelar edição</button>
+            </form>
+          </div>
+
+          <div class="card wide">
+            <h2>Painel / Lista de consultas</h2>
+            <div class="toolbar">
+              <button @click="loadAppointments">Atualizar lista</button>
+            </div>
+
+            <div v-if="appointments.length === 0" class="empty-state">
+              Nenhuma consulta encontrada.
+            </div>
+
+            <div v-else class="appointments-list">
+              <article class="appointment-item" v-for="appointment in appointments" :key="appointment._id">
+                <div>
+                  <h3>{{ appointment.patientName }} — {{ appointment.specialty }}</h3>
+                  <p><strong>Data:</strong> {{ appointment.date }} às {{ appointment.time }}</p>
+                  <p><strong>Endereço:</strong> {{ appointment.address.fullAddress }}</p>
+                  <p><strong>Clima:</strong> {{ appointment.weather.summary }}</p>
+                  <p v-if="appointment.weather.temperature !== null"><strong>Temperatura:</strong> {{ appointment.weather.temperature }} °C</p>
+                  <p><strong>Criado por:</strong> {{ appointment.createdBy?.name || 'Usuário' }}</p>
+                </div>
+                <div class="actions">
+                  <button @click="editAppointment(appointment)">Editar</button>
+                  <button class="danger" @click="deleteAppointment(appointment._id)">Excluir</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section v-if="message" class="message" :class="messageType">
+          {{ message }}
+        </section>
+      </main>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
